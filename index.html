@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm tra Giáo dục địa phương 10 - Chủ đề 6</title>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root { --primary: #2c3e50; --secondary: #3498db; --success: #27ae60; --light: #f4f7f6; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light); padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); text-transform: uppercase; }
+        
+        .form-group { margin-bottom: 20px; display: flex; gap: 10px; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; flex: 1; font-size: 16px; }
+        
+        .question-block { margin-bottom: 30px; padding: 20px; border-left: 5px solid var(--secondary); background: #fafafa; border-radius: 0 8px 8px 0; }
+        .question-text { font-weight: bold; margin-bottom: 15px; font-size: 18px; line-height: 1.5; }
+        
+        .options { display: grid; gap: 10px; }
+        .option { 
+            padding: 12px 15px; border: 1px solid #eee; border-radius: 6px; cursor: pointer; 
+            transition: all 0.3s; background: white; display: flex; align-items: center;
+        }
+        .option:hover { background: #e3f2fd; border-color: var(--secondary); transform: translateX(5px); }
+        .option.selected { background: var(--secondary); color: white; border-color: var(--secondary); }
+        
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; overflow-x: auto; display: block; }
+        table, th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        
+        button#submit-btn { 
+            width: 100%; padding: 15px; background: var(--success); color: white; 
+            border: none; border-radius: 8px; font-size: 18px; cursor: pointer; transition: 0.3s;
+        }
+        button#submit-btn:hover { background: #219150; }
+        #result { margin-top: 20px; font-weight: bold; text-align: center; font-size: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Kiểm tra GDDP 10 - Chủ đề 6</h2>
+    <hr>
+    
+    <div class="form-group">
+        <input type="text" id="studentName" placeholder="Họ và tên học sinh (bắt buộc)" required>
+        <input type="text" id="className" placeholder="Lớp (bắt buộc)" required>
+    </div>
+
+    <div id="quiz-container">
+        </div>
+
+    <button id="submit-btn" onclick="submitQuiz()">Nộp bài và Lưu kết quả</button>
+    <div id="result"></div>
+</div>
+
+<script>
+// URL Apps Script bạn đã copy ở Bước 1
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxtSrmX2ytjU9MnXcGCLQyA1cKOdVZ24o9yl0FdhP0puNwESVk1E0Ri6RKx-zNh1egJ/exec";
+
+const rawData = [
+    { q: "Hiện nay, ô nhiễm môi trường tại Quảng Nam (cũ) tập trung chủ yếu ở đâu?", a: ["Các vùng núi cao phía Tây.", "Các khu đô thị, khu công nghiệp, khu đông dân cư, vùng cửa sông ven biển.", "Các khu bảo tồn thiên nhiên.", "Các huyện trung du thưa dân."], c: 1 },
+    { q: "Nguyên nhân nào sau đây gây suy giảm rừng vẫn đang diễn ra tại một số địa phương ở Quảng Nam(cũ)?", a: ["Cháy rừng tự nhiên.", "Khai thác rừng bừa bãi và kĩ thuật canh tác nương rẫy lạc hậu.", "Biến đổi khí hậu toàn cầu.", "Trồng rừng ngập mặn không đúng cách."], c: 1 },
+    { q: "Rác thải nhựa mất bao lâu để phân hủy trong môi trường tự nhiên?", a: ["50-100 năm.", "100-200 năm.", "400-1000 năm.", "Không bao giờ phân hủy."], c: 2 },
+    { q: "Chất thải được chia thành mấy nhóm chính theo nội dung bài học?", a: ["2 nhóm: Chất thải thông thường và chất thải nguy hại.", "2 nhóm: Chất thải hữu cơ và chất thải vô cơ.", "3 nhóm: Chất thải rắn, chất thải lỏng và chất thải khí.", "3 nhóm: Chất thải sinh hoạt, công nghiệp và y tế."], c: 0 },
+    { q: "Loại chất thải nào sau đây thuộc nhóm chất thải thông thường vô cơ?", a: ["Thực phẩm thải, xác súc vật.", "Rơm rạ trên đồng ruộng.", "Thuỷ tinh, kim loại, túi nilon, đồ điện.", "Phân động vật."], c: 2 },
+    { q: "Ở Quảng Nam(cũ), chất thải nguy hại công nghiệp thường tập trung ở loại hình nào?", a: ["Sản xuất hàng thủ công mỹ nghệ.", "Khai thác khoáng sản, sản xuất ô tô, giày da.", "Trồng cây ăn quả xuất khẩu.", "Chăn nuôi gia súc quy mô nhỏ."], c: 1 },
+    { q: "Biện pháp nào giúp tiết kiệm tài nguyên và giảm thiểu ô nhiễm môi trường từ chất thải?", a: ["Chôn lấp tất cả các loại rác.", "Đốt rác thải nhựa ở nhiệt độ thấp.", "Phân loại, tái chế, tái sử dụng các thành phần trong chất thải.", "Xả rác thải ra sông để dòng nước tự làm sạch."], c: 2 },
+    { q: "Chất thải hữu cơ dễ phân huỷ trong sinh hoạt thường được chế biến thành:", a: ["Thức ăn nhanh.", "Phân compost (phân hữu cơ).", "Vật liệu xây dựng.", "Nhiên liệu hóa thạch."], c: 1 },
+    { q: "Sản phẩm nào sau đây được nêu tên như một ví dụ thân thiện với môi trường tại Quảng Nam(cũ)?", a: ["Túi nilon tự hủy sinh học.", "Sản phẩm làm từ mo cau của Hợp tác xã Kĩ nghệ Quảng Nam(cũ).", "Ống hút làm từ nhựa tái chế.", "Chai thủy tinh sử dụng một lần."], c: 1 },
+    { q: "Nước thải ở Quảng Nam (cũ) được xác định có bao nhiêu nguồn chính?", a: ["2 nguồn: Sinh hoạt và Công nghiệp.", "3 nguồn: Nông nghiệp, Công nghiệp và Y tế.", "4 nguồn: Nông nghiệp, công nghiệp, sinh hoạt và y tế.", "5 nguồn bao gồm cả nước mưa chảy tràn."], c: 2 },
+    { q: "Quá trình loại bỏ chất ô nhiễm ra khỏi nước thải bao gồm các phương pháp nào?", a: ["Chỉ dùng phương pháp vật lí.", "Chỉ dùng phương pháp sinh học.", "Quá trình vật lí, hoá học và sinh học.", "Chỉ dùng phương pháp hóa học."], c: 2 },
+    { q: "Sử dụng song chắn rác trong xử lí nước thải thuộc phương pháp nào?", a: ["Phương pháp lí học.", "Phương pháp hoá - lí.", "Phương pháp sinh học.", "Phương pháp hóa học."], c: 0 },
+    { q: "Tại sao cần tách cát ra khỏi nước thải trước khi qua các công đoạn xử lí sau?", a: ["Để nước có màu đẹp hơn.", "Để đảm bảo bơm không bị bào mòn và tránh tắc đường ống.", "Để nuôi vi sinh vật tốt hơn.", "Để trung hòa độ pH của nước."], c: 1 },
+    { q: "Phương pháp trung hoà nước thải thuộc nhóm phương pháp nào?", a: ["Lí học.", "Hoá - lí.", "Sinh học hiếu khí.", "Sinh học kị khí."], c: 1 },
+    { q: "Cách nào sau đây KHÔNG dùng để trung hoà nước thải acid?", a: ["Trộn lẫn nước thải acid với nước thải kiềm.", "Bổ sung hóa chất kiềm.", "Lọc nước acid qua vật liệu trung hòa.", "Hấp thụ khí ammoniac bằng nước acid."], c: 3 },
+    { q: "Quá trình các hạt keo liên kết tạo thành bông cặn có kích thước lớn và nặng hơn để lắng xuống gọi là:", a: ["Keo tu.", "Tạo bông.", "Trung hòa.", "Lắng cát."], c: 1 },
+    { q: "Phương pháp sinh học trong xử lí nước thải dựa trên hoạt động của:", a: ["Các loại hóa chất khử trùng.", "Các màng lọc kích thước siêu nhỏ.", "Vi sinh vật phân hủy các chất hữu cơ.", "Dòng điện phân cực."], c: 2 },
+    { q: "Phương pháp xử lí sinh học sử dụng vi sinh vật hoạt động trong điều kiện không có oxy gọi là:", a: ["Phương pháp hiếu khí.", "Phương pháp kị khí.", "Phương pháp lý học.", "Phương pháp hóa - lý."], c: 1 },
+    { q: "Hoạt động truyền thông bảo vệ môi trường được coi là biện pháp:", a: ["Tạm thời.", "Quan trọng và mang tính bền vững.", "Tốn kém nhất.", "Chỉ dành cho học sinh."], c: 1 },
+    { q: "Các chiến dịch như 'Ngày Chủ nhật xanh', 'Ngày môi trường Thế giới' thuộc nhóm biện pháp nào?", a: ["Xử lí chất thải nguy hại.", "Tổ chức các hoạt động xanh để nâng cao nhận thức.", "Công nghệ vi sinh vật.", "Quan trắc môi trường tự động."], c: 1 },
+    { q: "Ngành nào có vai trò rất quan trọng trong việc xây dựng quy trình xử lí ô nhiễm môi trường?", a: ["Công nghệ thông tin.", "Công nghệ Sinh học.", "Công nghệ vật liệu nano.", "Ngành du lịch lữ hành."], c: 1 },
+    { q: "Vi sinh vật sử dụng các hợp chất hữu cơ trong rác thải để làm gì?", a: ["Để tiêu diệt các vi khuẩn có hại khác.", "Làm nguồn thức ăn và cung cấp dinh dưỡng cho hoạt động sống.", "Để tạo ra nhựa tổng hợp.", "Để làm sạch môi trường nước biển."], c: 1 },
+    { q: "Sản phẩm cuối cùng của quá trình xử lí rác thải bằng vi sinh vật có thể là:", a: ["Rác thải nhựa mới.", "Khí CO2, CH4 và các sản phẩm trao đổi chất.", "Các kim loại nặng.", "Hóa chất khử trùng."], c: 1 },
+    { q: "Mô hình bảo vệ môi trường nào sau đây do phụ nữ cơ sở tại Quảng Nam (cũ) thực hiện?", a: ["Khu công nghiệp xanh.", "“Làng quê không rác thải”, “Nhà sạch, vườn đẹp”.", "Sản xuất điện gió quy mô lớn.", "Khai thác khoáng sản bền vững."], c: 1 },
+    { q: "Ưu điểm của phương pháp sử dụng vi sinh vật phân huỷ rác thải là:", a: ["Cần ít thời gian hơn đốt rác.", "Không gây độc cho người, cây trồng và giúp cải tạo đất.", "Có thể phân hủy được cả mảnh sành sứ.", "Tạo ra các loại nhựa mới thân thiện."], c: 1 },
+    { q: "Quy trình xử lí nước thải thường gồm mấy giai đoạn (bậc) chính?", a: ["2 giai đoạn.", "3 giai đoạn.", "4 giai đoạn.", "5 giai đoạn."], c: 1 },
+    { q: "Giai đoạn xử lí nước thải bậc 1 chủ yếu sử dụng phương pháp nào?", a: ["Xử lí sinh học.", "Sàng lọc và lắng đọng để tách rác thải rắn.", "Loại bỏ kim loại nặng.", "Khử trùng bằng tia UV."], c: 1 },
+    { q: "Giai đoạn nào trong xử lí nước thải là giai đoạn xử lí sinh học?", a: ["Bậc 1.", "Bậc 2.", "Bậc 3.", "Giai đoạn tiền xử lí."], c: 1 },
+    { q: "Vi sinh vật dị dưỡng trong nước thải sử dụng nguồn nào để phân hủy chất hữu cơ?", a: ["Nguồn CO2 trong không khí.", "Nguồn chất hữu cơ có sẵn trong nước thải.", "Ánh sáng mặt trời.", "Các hạt cát vô cơ."], c: 1 },
+    { q: "Mục đích của xử lí nước thải bậc 3 là:", a: ["Chỉ để tách rác trôi nổi.", "Làm sạch hơn nữa, giảm chỉ số BOD, loại bỏ kim loại nặng và nitrogen.", "Để vi sinh vật bắt đầu sinh trưởng.", "Để trung hòa acid và kiềm."], c: 1 }
+];
+
+let questions = [];
+
+// Hàm trộn mảng (Fisher-Yates)
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function initQuiz() {
+    questions = shuffle([...rawData]).map(item => {
+        const originalCorrectOption = item.a[item.c];
+        const shuffledOptions = shuffle([...item.a]);
+        return {
+            q: item.q,
+            options: shuffledOptions,
+            correctAnswer: originalCorrectOption
+        };
+    });
+
+    const container = document.getElementById('quiz-container');
+    questions.forEach((item, index) => {
+        const block = document.createElement('div');
+        block.className = 'question-block';
+        block.innerHTML = `
+            <div class="question-text">Câu ${index + 1}: ${item.q}</div>
+            <div class="options" id="q${index}">
+                ${item.options.map(opt => `<div class="option" onclick="selectOption(${index}, '${opt.replace(/'/g, "\\'")}', this)">${opt}</div>`).join('')}
+            </div>
+        `;
+        container.appendChild(block);
+    });
+    // Gọi MathJax render lại sau khi thêm HTML động
+    MathJax.typeset();
+}
+
+let userAnswers = {};
+
+function selectOption(qIdx, val, el) {
+    const parent = document.getElementById(`q${qIdx}`);
+    parent.querySelectorAll('.option').forEach(child => child.classList.remove('selected'));
+    el.classList.add('selected');
+    userAnswers[qIdx] = val;
+}
+
+async function submitQuiz() {
+    const name = document.getElementById('studentName').value;
+    const className = document.getElementById('className').value;
+
+    if (!name || !className) {
+        alert("Vui lòng nhập Họ tên và Lớp!");
+        return;
+    }
+
+    if (Object.keys(userAnswers).length < questions.length) {
+        if(!confirm("Bạn chưa trả lời hết các câu hỏi. Vẫn muốn nộp chứ?")) return;
+    }
+
+    let correct = 0;
+    let wrong = 0;
+    let details = [];
+
+    questions.forEach((q, i) => {
+        const ans = userAnswers[i] || "Không trả lời";
+        details.push(ans);
+        if (ans === q.correctAnswer) correct++;
+        else wrong++;
+    });
+
+    const resultDiv = document.getElementById('result');
+    resultDiv.style.display = "block";
+    resultDiv.innerHTML = `Đang gửi kết quả...`;
+
+    // Gửi dữ liệu lên Google Sheet
+    try {
+        const response = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                name: name,
+                className: className,
+                correct: correct,
+                wrong: wrong,
+                answers: details
+            })
+        });
+        
+        resultDiv.innerHTML = `Kết quả: ${correct}/${questions.length} câu đúng. Đã lưu vào hệ thống!`;
+        document.getElementById('submit-btn').disabled = true;
+    } catch (error) {
+        alert("Lỗi khi lưu dữ liệu. Hãy kiểm tra kết nối!");
+        resultDiv.innerHTML = `Kết quả: ${correct}/${questions.length} câu đúng. (Lưu thất bại)`;
+    }
+}
+
+window.onload = initQuiz;
+</script>
+
+</body>
+</html>
